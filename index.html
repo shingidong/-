@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한자어 ㄹ 뒤 자음 연쇄 조음 인식 조사</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #4F46E5;
+    --primary-light: #818CF8;
+    --primary-bg: #EEF2FF;
+    --success: #10B981;
+    --success-bg: #D1FAE5;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+    --radius: 12px;
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.05);
+    --bg: #EEF2FF;
+    --card-bg: white;
+    --text: #1F2937;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0F0F1A;
+      --card-bg: #1A1A2E;
+      --gray-50: #1E1E30;
+      --gray-100: #252538;
+      --gray-200: #2E2E45;
+      --gray-300: #3D3D58;
+      --gray-400: #7070A0;
+      --gray-500: #9090B8;
+      --gray-600: #A8A8CC;
+      --gray-700: #C0C0DC;
+      --gray-800: #D8D8EE;
+      --gray-900: #F0F0FC;
+      --primary-bg: #1E1D3A;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.2);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -4px rgba(0,0,0,0.3);
+      --text: #D8D8EE;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0F0F1A;
+    --card-bg: #1A1A2E;
+    --gray-50: #1E1E30;
+    --gray-100: #252538;
+    --gray-200: #2E2E45;
+    --gray-300: #3D3D58;
+    --gray-400: #7070A0;
+    --gray-500: #9090B8;
+    --gray-600: #A8A8CC;
+    --gray-700: #C0C0DC;
+    --gray-800: #D8D8EE;
+    --gray-900: #F0F0FC;
+    --primary-bg: #1E1D3A;
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.2);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -4px rgba(0,0,0,0.3);
+    --text: #D8D8EE;
+  }
+
+  :root[data-theme="light"] {
+    --bg: #EEF2FF;
+    --card-bg: white;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+    --primary-bg: #EEF2FF;
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.05);
+    --text: #1F2937;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, var(--bg) 0%, #F0F9FF 50%, #F5F3FF 100%);
+    min-height: 100vh;
+    color: var(--gray-800);
+    line-height: 1.6;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: linear-gradient(135deg, #0F0F1A 0%, #111827 50%, #13102A 100%); }
+  }
+  :root[data-theme="dark"] body { background: linear-gradient(135deg, #0F0F1A 0%, #111827 50%, #13102A 100%); }
+  :root[data-theme="light"] body { background: linear-gradient(135deg, #EEF2FF 0%, #F0F9FF 50%, #F5F3FF 100%); }
+
+  .container {
+    max-width: 580px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* ─── Header ─── */
+  .header {
+    text-align: center;
+    padding: 32px 20px 24px;
+    margin-bottom: 8px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin-bottom: 8px;
+    letter-spacing: -0.3px;
+  }
+  .header p {
+    font-size: 14px;
+    color: var(--gray-500);
+  }
+  .header .badge {
+    display: inline-block;
+    background: var(--primary-bg);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-top: 10px;
+  }
+
+  /* ─── Progress ─── */
+  .progress-wrap {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .progress-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-600);
+  }
+  .progress-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--gray-100);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--primary-light));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 0%;
+  }
+
+  /* ─── Screens ─── */
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── Intro Screen ─── */
+  .intro-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 36px 28px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+  }
+  .intro-card .icon {
+    width: 64px;
+    height: 64px;
+    background: var(--primary-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 28px;
+  }
+  .intro-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--gray-900);
+  }
+  .intro-card p {
+    font-size: 14px;
+    color: var(--gray-500);
+    margin-bottom: 8px;
+    line-height: 1.7;
+  }
+  .intro-card .steps {
+    text-align: left;
+    background: var(--gray-50);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .intro-card .steps .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 13.5px;
+    color: var(--gray-700);
+  }
+  .intro-card .steps .step-num {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ─── Word Card ─── */
+  .word-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .word-display {
+    background: linear-gradient(135deg, var(--primary) 0%, #6366F1 100%);
+    padding: 32px 20px;
+    text-align: center;
+    position: relative;
+  }
+  .word-display .word-index {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 8px;
+  }
+  .word-display .word-text {
+    font-size: 48px;
+    font-weight: 700;
+    color: white;
+    letter-spacing: 8px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .word-display .word-hint {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+    margin-top: 10px;
+  }
+
+  .question-area {
+    padding: 24px 20px;
+  }
+
+  .q-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gray-800);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .q-label .q-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-bg);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .q-desc {
+    font-size: 12.5px;
+    color: var(--gray-400);
+    margin-bottom: 14px;
+  }
+
+  /* ─── Option Buttons ─── */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .option-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    background: var(--card-bg);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    color: var(--gray-700);
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+  }
+  .option-btn:hover {
+    border-color: var(--primary-light);
+    background: var(--primary-bg);
+  }
+  .option-btn.selected {
+    border-color: var(--primary);
+    background: var(--primary-bg);
+    color: var(--primary);
+    font-weight: 500;
+  }
+  .option-btn .radio {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--gray-300);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .option-btn.selected .radio {
+    border-color: var(--primary);
+  }
+  .option-btn.selected .radio::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: var(--primary);
+    border-radius: 50%;
+  }
+
+  /* ─── Navigation ─── */
+  .nav-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 0 20px 24px;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    text-align: center;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: var(--gray-100);
+    color: var(--gray-600);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--gray-200);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #6366F1);
+    color: white;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+    transform: translateY(-1px);
+  }
+
+  /* ─── Done Screen ─── */
+  .done-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 48px 28px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+  }
+  .done-card .check-circle {
+    width: 72px;
+    height: 72px;
+    background: var(--success-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 36px;
+  }
+  .done-card h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin-bottom: 8px;
+  }
+  .done-card p {
+    font-size: 14px;
+    color: var(--gray-500);
+  }
+
+  /* ─── Submitting overlay ─── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+  }
+  .overlay.active { display: flex; }
+  .overlay-box {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 36px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 4px solid var(--gray-200);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── Error toast ─── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #EF4444;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(239,68,68,0.3);
+    transition: transform 0.3s ease;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── Mobile tweaks ─── */
+  @media (max-width: 400px) {
+    .word-display .word-text { font-size: 36px; letter-spacing: 4px; }
+    .option-btn { padding: 10px 14px; font-size: 13px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>한자어 ㄹ 뒤 자음 연쇄<br>조음 인식 조사</h1>
+    <p>대전대신고등학교</p>
+    <div class="badge">예상 소요 시간 2~3분</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap" style="display:none;">
+    <div class="progress-top">
+      <span class="progress-label" id="progressLabel">진행 중</span>
+      <span class="progress-count" id="progressCount">0 / 18</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Screen: Intro -->
+  <div class="screen active" id="screenIntro">
+    <div class="intro-card">
+      <div class="icon">🗣️</div>
+      <h2>설문에 참여해 주세요!</h2>
+      <p>한자어에서 ㄹ 받침 뒤에 오는 자음을<br>어떻게 발음하는지 알아보는 조사입니다.</p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <span>화면에 나오는 단어를 <b>세 번</b> 소리 내어 발음합니다.</span>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <span>세 번째 발음을 기준으로 3가지 질문에 답합니다.</span>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <span>총 <b>18개 단어</b>를 순서대로 진행합니다.</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="startSurvey()">시작하기</button>
+    </div>
+  </div>
+
+  <!-- Screen: Survey -->
+  <div class="screen" id="screenSurvey">
+    <div class="word-card">
+      <div class="word-display">
+        <div class="word-index" id="wordIndex">1 / 18</div>
+        <div class="word-text" id="wordText">갈등</div>
+        <div class="word-hint">세 번 소리 내어 발음한 뒤 아래 질문에 답해 주세요</div>
+      </div>
+
+      <div class="question-area" id="questionArea">
+        <!-- Questions rendered by JS -->
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-secondary" id="btnPrev" onclick="prevWord()" disabled>이전</button>
+        <button class="btn btn-primary" id="btnNext" onclick="nextWord()">다음</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen: Done -->
+  <div class="screen" id="screenDone">
+    <div class="done-card">
+      <div class="check-circle">✓</div>
+      <h2>제출 완료!</h2>
+      <p>소중한 응답 감사합니다 🙏</p>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay">
+  <div class="overlay-box">
+    <div class="spinner"></div>
+    <p style="font-size:14px;color:var(--gray-600);">응답을 제출하고 있습니다...</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">오류가 발생했습니다</div>
+
+<script>
+// ══════════════════════════════════════
+// CONFIG — Apps Script 배포 URL을 여기에 넣으세요
+// ══════════════════════════════════════
+const SCRIPT_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
+
+// ══════════════════════════════════════
+// DATA
+// ══════════════════════════════════════
+const WORDS = [
+  '갈등','결과','말살','불복','갈증','설계',
+  '발동','물건','일시','활보','발전','열기',
+  '절도','출고','불소','팔경','물질','출발'
+];
+
+const QUESTIONS = [
+  {
+    tag: 'Q1',
+    label: '둘째 음절 첫소리를 어떻게 발음했나요?',
+    desc: '세 번째 발음 기준으로 선택해 주세요.',
+    options: ['예사소리로 발음','된소리로 발음','판단하기 어려움']
+  },
+  {
+    tag: 'Q2',
+    label: 'ㄹ에서 다음 소리로 넘어갈 때 느낀 움직임은?',
+    desc: '혀·입술의 움직임을 떠올려 보세요.',
+    options: [
+      '앞쪽 혀 접촉이 다음 자음까지 이어짐',
+      '혀가 떨어졌다가 앞쪽에 다시 닿음',
+      '혀가 뒤쪽으로 이동함',
+      '입술을 주로 움직이고 혀 움직임은 적음',
+      '판단하기 어려움'
+    ]
+  },
+  {
+    tag: 'Q3',
+    label: '둘째 음절 첫소리를 만들 때 사용한 조음기관은?',
+    desc: '주로 사용했다고 느낀 기관을 선택해 주세요.',
+    options: [
+      '혀끝·혓날 (윗니·잇몸 부근)',
+      '혀몸 뒤쪽 (입천장 뒤쪽)',
+      '입술',
+      '판단하기 어려움'
+    ]
+  }
+];
+
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+let currentWord = 0;
+let currentQ = 0;
+// answers[wordIdx][qIdx] = optionIdx | null
+const answers = WORDS.map(() => [null, null, null]);
+
+// ══════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════
+function startSurvey() {
+  document.getElementById('screenIntro').classList.remove('active');
+  document.getElementById('screenSurvey').classList.add('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  renderWord();
+}
+
+function renderWord() {
+  const w = WORDS[currentWord];
+  document.getElementById('wordText').textContent = w;
+  document.getElementById('wordIndex').textContent = `${currentWord + 1} / ${WORDS.length}`;
+  renderQuestion();
+  updateProgress();
+  updateNav();
+  // re-trigger animation
+  const card = document.querySelector('.word-card');
+  card.style.animation = 'none';
+  card.offsetHeight; // reflow
+  card.style.animation = 'fadeUp 0.35s ease';
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  const selected = answers[currentWord][currentQ];
+  let html = `
+    <div class="q-label"><span class="q-tag">${q.tag}</span>${q.label}</div>
+    <div class="q-desc">${q.desc}</div>
+    <div class="options">
+  `;
+  q.options.forEach((opt, i) => {
+    const sel = selected === i ? ' selected' : '';
+    html += `
+      <button class="option-btn${sel}" onclick="selectOption(${i})">
+        <span class="radio"></span>
+        <span>${opt}</span>
+      </button>`;
+  });
+  html += `</div>`;
+  document.getElementById('questionArea').innerHTML = html;
+}
+
+function selectOption(idx) {
+  answers[currentWord][currentQ] = idx;
+  renderQuestion();
+  // auto-advance to next question after short delay
+  setTimeout(() => {
+    if (currentQ < 2) {
+      currentQ++;
+      renderQuestion();
+      updateNav();
+    }
+  }, 300);
+}
+
+function updateProgress() {
+  const completed = answers.filter(a => a[0] !== null && a[1] !== null && a[2] !== null).length;
+  const pct = (completed / WORDS.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${completed} / ${WORDS.length}`;
+  document.getElementById('progressLabel').textContent =
+    completed === WORDS.length ? '모두 완료!' : `${WORDS[currentWord]} 응답 중`;
+}
+
+function updateNav() {
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+
+  // Prev: disabled only if first word & first question
+  btnPrev.disabled = currentWord === 0 && currentQ === 0;
+
+  // Next button label
+  const isLast = currentWord === WORDS.length - 1 && currentQ === 2;
+  btnNext.textContent = isLast ? '제출하기' : (currentQ < 2 ? '다음 질문' : '다음 단어 →');
+
+  // Style submit button differently
+  if (isLast) {
+    btnNext.style.background = 'linear-gradient(135deg, #10B981, #059669)';
+    btnNext.style.boxShadow = '0 2px 8px rgba(16,185,129,0.3)';
+  } else {
+    btnNext.style.background = '';
+    btnNext.style.boxShadow = '';
+  }
+}
+
+function nextWord() {
+  // Validate current question is answered
+  if (answers[currentWord][currentQ] === null) {
+    showToast('답변을 선택해 주세요');
+    return;
+  }
+
+  if (currentQ < 2) {
+    currentQ++;
+    renderQuestion();
+    updateNav();
+    return;
+  }
+
+  // All 3 questions done for this word
+  if (currentWord < WORDS.length - 1) {
+    currentWord++;
+    currentQ = 0;
+    renderWord();
+  } else {
+    // Submit
+    submitSurvey();
+  }
+}
+
+function prevWord() {
+  if (currentQ > 0) {
+    currentQ--;
+    renderQuestion();
+    updateNav();
+    return;
+  }
+  if (currentWord > 0) {
+    currentWord--;
+    currentQ = 2;
+    renderWord();
+  }
+}
+
+// ══════════════════════════════════════
+// SUBMIT
+// ══════════════════════════════════════
+function submitSurvey() {
+  // Check all answered
+  for (let w = 0; w < WORDS.length; w++) {
+    for (let q = 0; q < 3; q++) {
+      if (answers[w][q] === null) {
+        currentWord = w;
+        currentQ = q;
+        renderWord();
+        showToast(`"${WORDS[w]}"의 ${QUESTIONS[q].tag}에 답해 주세요`);
+        return;
+      }
+    }
+  }
+
+  // Build payload
+  const payload = {
+    timestamp: new Date().toISOString(),
+    responses: {}
+  };
+  WORDS.forEach((w, wi) => {
+    payload.responses[w] = {
+      q1_발음: QUESTIONS[0].options[answers[wi][0]],
+      q2_움직임: QUESTIONS[1].options[answers[wi][1]],
+      q3_조음기관: QUESTIONS[2].options[answers[wi][2]]
+    };
+  });
+
+  // Show overlay
+  document.getElementById('overlay').classList.add('active');
+
+  if (SCRIPT_URL === 'YOUR_APPS_SCRIPT_URL_HERE') {
+    // No script URL set — just show done for testing
+    setTimeout(() => {
+      document.getElementById('overlay').classList.remove('active');
+      showDone();
+    }, 800);
+    console.log('Survey data (no script URL set):', JSON.stringify(payload, null, 2));
+    return;
+  }
+
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+  .then(() => {
+    document.getElementById('overlay').classList.remove('active');
+    showDone();
+  })
+  .catch(err => {
+    document.getElementById('overlay').classList.remove('active');
+    showToast('제출 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    console.error(err);
+  });
+}
+
+function showDone() {
+  document.getElementById('screenSurvey').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('screenDone').classList.add('active');
+}
+
+// ══════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
