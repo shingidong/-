@@ -431,6 +431,65 @@
     color: var(--gray-500);
   }
 
+  /* ─── Failure Screen ─── */
+  .fail-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 36px 28px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+  }
+  .fail-card .fail-icon {
+    width: 64px;
+    height: 64px;
+    background: #FEE2E2;
+    color: #DC2626;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .fail-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin-bottom: 10px;
+  }
+  .fail-card .fail-reason {
+    font-size: 13.5px;
+    color: var(--gray-500);
+    line-height: 1.7;
+  }
+  .fail-card .fail-note {
+    text-align: left;
+    background: var(--gray-50);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 18px 0;
+    font-size: 12.5px;
+    color: var(--gray-600);
+    line-height: 1.75;
+  }
+  .fail-card .fail-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-link {
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--primary);
+    cursor: pointer;
+    padding: 14px 4px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .btn-link:hover { color: var(--primary-light); }
+
   /* ─── Submitting overlay ─── */
   .overlay {
     display: none;
@@ -564,6 +623,24 @@
       <div class="check-circle">✓</div>
       <h2>제출 완료!</h2>
       <p>소중한 응답 감사합니다 🙏</p>
+    </div>
+  </div>
+
+  <!-- Screen: Failure -->
+  <div class="screen" id="screenFail">
+    <div class="fail-card">
+      <div class="fail-icon">!</div>
+      <h2>제출하지 못했습니다</h2>
+      <p class="fail-reason" id="failReason">서버에 연결할 수 없습니다.</p>
+      <div class="fail-note">
+        응답 내용은 그대로 남아 있습니다. <b>다시 제출</b>을 눌러 재시도하거나,
+        <b>응답 복사</b>로 내용을 복사해 조사자에게 직접 전달해 주세요.
+      </div>
+      <div class="fail-actions">
+        <button class="btn btn-primary" onclick="retrySubmit()">다시 제출</button>
+        <button class="btn btn-secondary" onclick="openEndpoint()">서버 응답 확인</button>
+      </div>
+      <button class="btn-link" id="copyBtn" onclick="copyAnswers()">응답 복사</button>
     </div>
   </div>
 </div>
@@ -817,17 +894,81 @@ function submitSurvey() {
       if (res && res.status === 'ok') {
         showDone();
       } else {
-        showToast('저장 실패: ' + ((res && res.message) || '알 수 없는 응답'));
         console.error('Apps Script returned:', res);
+        showFail('서버가 저장에 실패했습니다: ' + ((res && res.message) || '알 수 없는 응답'));
       }
     })
     .catch(err => {
       document.getElementById('overlay').classList.remove('active');
-      showToast(err.message === 'timeout'
-        ? '서버가 응답하지 않습니다. 다시 시도해 주세요.'
-        : '서버에 연결할 수 없습니다. 다시 시도해 주세요.');
       console.error(err);
+      showFail(err.message === 'timeout'
+        ? '서버가 20초 안에 응답하지 않았습니다.'
+        : '서버가 정상 응답을 돌려주지 않았습니다. Apps Script 배포가 공개 상태가 아닐 수 있습니다.');
     });
+}
+
+function showFail(reason) {
+  document.getElementById('failReason').textContent = reason;
+  document.getElementById('screenSurvey').classList.remove('active');
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('screenFail').classList.add('active');
+}
+
+function retrySubmit() {
+  document.getElementById('screenFail').classList.remove('active');
+  document.getElementById('screenSurvey').classList.add('active');
+  document.getElementById('progressWrap').style.display = 'block';
+  renderWord();
+  submitSurvey();
+}
+
+function openEndpoint() {
+  window.open(SCRIPT_URL, '_blank', 'noopener');
+}
+
+// A failed submit must not cost the participant 18 words of work.
+function buildAnswerText() {
+  const lines = ['한자어 ㄹ 뒤 자음 연쇄 조음 인식 조사 — 응답', new Date().toLocaleString('ko-KR'), ''];
+  WORDS.forEach((w, wi) => {
+    lines.push(`${wi + 1}. ${w}`);
+    for (let q = 0; q < 3; q++) {
+      const pick = answers[wi][q];
+      lines.push(`   ${QUESTIONS[q].tag}: ${pick === null ? '(미응답)' : QUESTIONS[q].options[pick]}`);
+    }
+  });
+  return lines.join('\n');
+}
+
+function copyAnswers() {
+  const text = buildAnswerText();
+  const btn = document.getElementById('copyBtn');
+  const done = () => {
+    btn.textContent = '복사되었습니다';
+    setTimeout(() => { btn.textContent = '응답 복사'; }, 2500);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    done();
+  } catch (e) {
+    showToast('복사에 실패했습니다. 화면을 캡처해 주세요.');
+  }
+  document.body.removeChild(ta);
 }
 
 // JSONP call — Apps Script answers with cb({...}), so a real success/failure
