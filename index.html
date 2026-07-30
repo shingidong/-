@@ -475,7 +475,10 @@
     box-shadow: 0 4px 12px rgba(239,68,68,0.3);
     transition: transform 0.3s ease;
     z-index: 200;
-    white-space: nowrap;
+    max-width: calc(100vw - 32px);
+    width: max-content;
+    text-align: center;
+    line-height: 1.5;
   }
   .toast.show { transform: translateX(-50%) translateY(0); }
 
@@ -628,6 +631,7 @@ const QUESTIONS = [
 // ══════════════════════════════════════
 let currentWord = 0;
 let currentQ = 0;
+let advanceTimer = null;
 // answers[wordIdx][qIdx] = optionIdx | null
 const answers = WORDS.map(() => [null, null, null]);
 
@@ -678,14 +682,26 @@ function renderQuestion() {
 function selectOption(idx) {
   answers[currentWord][currentQ] = idx;
   renderQuestion();
-  // auto-advance to next question after short delay
-  setTimeout(() => {
-    if (currentQ < 2) {
+  updateProgress();
+  updateNav();
+
+  clearTimeout(advanceTimer);
+
+  if (currentQ < 2) {
+    // move to the next question of the same word
+    advanceTimer = setTimeout(() => {
       currentQ++;
       renderQuestion();
       updateNav();
-    }
-  }, 300);
+    }, 300);
+  } else if (currentWord < WORDS.length - 1) {
+    // all three questions answered — move to the next word
+    advanceTimer = setTimeout(() => {
+      currentWord++;
+      currentQ = 0;
+      renderWord();
+    }, 450);
+  }
 }
 
 function updateProgress() {
@@ -719,6 +735,8 @@ function updateNav() {
 }
 
 function nextWord() {
+  clearTimeout(advanceTimer);
+
   // Validate current question is answered
   if (answers[currentWord][currentQ] === null) {
     showToast('답변을 선택해 주세요');
@@ -744,6 +762,8 @@ function nextWord() {
 }
 
 function prevWord() {
+  clearTimeout(advanceTimer);
+
   if (currentQ > 0) {
     currentQ--;
     renderQuestion();
@@ -774,46 +794,82 @@ function submitSurvey() {
     }
   }
 
-  // Build payload
-  const payload = {
-    timestamp: new Date().toISOString(),
-    responses: {}
-  };
-  WORDS.forEach((w, wi) => {
-    payload.responses[w] = {
-      q1_발음: QUESTIONS[0].options[answers[wi][0]],
-      q2_움직임: QUESTIONS[1].options[answers[wi][1]],
-      q3_조음기관: QUESTIONS[2].options[answers[wi][2]]
-    };
-  });
+  // Answers travel as option indices: "0,1,3|2,0,1|..." (one group per word).
+  // The Apps Script maps them back to labels, so the URL stays short enough for JSONP.
+  const packed = answers.map(a => a.join(',')).join('|');
+  const stamp = new Date().toISOString();
 
-  // Show overlay
   document.getElementById('overlay').classList.add('active');
 
   if (SCRIPT_URL === 'YOUR_APPS_SCRIPT_URL_HERE') {
-    // No script URL set — just show done for testing
+    // No script URL set — show the done screen so the flow can be tested offline
     setTimeout(() => {
       document.getElementById('overlay').classList.remove('active');
       showDone();
     }, 800);
-    console.log('Survey data (no script URL set):', JSON.stringify(payload, null, 2));
+    console.log('Survey data (no script URL set):', packed);
     return;
   }
 
-  fetch(SCRIPT_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify(payload)
-  })
-  .then(() => {
-    document.getElementById('overlay').classList.remove('active');
-    showDone();
-  })
-  .catch(err => {
-    document.getElementById('overlay').classList.remove('active');
-    showToast('제출 중 오류가 발생했습니다. 다시 시도해 주세요.');
-    console.error(err);
+  sendToSheet(SCRIPT_URL, { a: packed, t: stamp }, 20000)
+    .then(res => {
+      document.getElementById('overlay').classList.remove('active');
+      if (res && res.status === 'ok') {
+        showDone();
+      } else {
+        showToast('저장 실패: ' + ((res && res.message) || '알 수 없는 응답'));
+        console.error('Apps Script returned:', res);
+      }
+    })
+    .catch(err => {
+      document.getElementById('overlay').classList.remove('active');
+      showToast(err.message === 'timeout'
+        ? '서버가 응답하지 않습니다. 다시 시도해 주세요.'
+        : '서버에 연결할 수 없습니다. 다시 시도해 주세요.');
+      console.error(err);
+    });
+}
+
+// JSONP call — Apps Script answers with cb({...}), so a real success/failure
+// verdict comes back. A plain no-cors fetch cannot report either one.
+function sendToSheet(url, params, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const cb = 'sheetCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const script = document.createElement('script');
+    let settled = false;
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cb];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('timeout'));
+    }, timeoutMs);
+
+    window[cb] = res => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(res);
+    };
+
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('network'));
+    };
+
+    const qs = Object.keys(params)
+      .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
+      .join('&');
+    script.src = url + (url.indexOf('?') === -1 ? '?' : '&') + qs + '&cb=' + cb;
+    document.head.appendChild(script);
   });
 }
 
